@@ -1,0 +1,258 @@
+{
+  "n_reclamos": 688681,
+  "fecha_corte": "2026-06-30",
+  "establecimientos": 1194,
+  "prob_sin_resultado_dia30_por_servicio": {
+    "Consulta Externa": 0.123,
+    "Emergencia": 0.1364,
+    "Oficinas o áreas administrativas de IAFAS o IPRESS o UGIPRESS": 0.1424,
+    "Servicios Médicos de Apoyo": 0.1555,
+    "Hospitalización": 0.2378,
+    "Farmacia": 0.1862
+  },
+  "sin_resultado_dia30_por_cohorte": {
+    "entidades_cronicas": {
+      "IAFAS": 5,
+      "IPRESS": 20
+    },
+    "IAFAS": {
+      "2022": {
+        "n": 16645,
+        "pendientes": 1613,
+        "pendientes_en_5_entidades": 0.9932,
+        "km_todas": 0.3424,
+        "ic95": [
+          0.3352,
+          0.3497
+        ],
+        "sin_entidades_cronicas": 0.2926,
+        "cota_inferior_pendientes_a_tiempo": 0.2455,
+        "ingenua_solo_resueltos": 0.2719
+      },
+      "2023": {
+        "n": 14538,
+        "pendientes": 1703,
+        "pendientes_en_5_entidades": 0.983,
+        "km_todas": 0.1488,
+        "ic95": [
+          0.1431,
+          0.1546
+        ],
+        "sin_entidades_cronicas": 0.0458,
+        "cota_inferior_pendientes_a_tiempo": 0.0316,
+        "ingenua_solo_resueltos": 0.0358
+      },
+      "2024": {
+        "n": 20680,
+        "pendientes": 1211,
+        "pendientes_en_5_entidades": 0.9835,
+        "km_todas": 0.0795,
+        "ic95": [
+          0.0759,
+          0.0832
+        ],
+        "sin_entidades_cronicas": 0.0264,
+        "cota_inferior_pendientes_a_tiempo": 0.0209,
+        "ingenua_solo_resueltos": 0.0222
+      },
+      "2025": {
+        "n": 23985,
+        "pendientes": 1154,
+        "pendientes_en_5_entidades": 0.9385,
+        "km_todas": 0.0628,
+        "ic95": [
+          0.0598,
+          0.0659
+        ],
+        "sin_entidades_cronicas": 0.0215,
+        "cota_inferior_pendientes_a_tiempo": 0.0147,
+        "ingenua_solo_resueltos": 0.0154
+      },
+      "2026": {
+        "n": 12183,
+        "pendientes": 1925,
+        "pendientes_en_5_entidades": 0.8753,
+        "km_todas": 0.0881,
+        "ic95": [
+          0.0827,
+          0.0938
+        ],
+        "sin_entidades_cronicas": 0.0194,
+        "cota_inferior_pendientes_a_tiempo": 0.0089,
+        "ingenua_solo_resueltos": 0.0106
+      }
+    },
+    "IPRESS": {
+      "2022": {
+        "n": 63099,
+        "pendientes": 6446,
+        "pendientes_en_5_entidades": 0.3989,
+        "km_todas": 0.2612,
+        "ic95": [
+          0.2578,
+          0.2646
+        ],
+        "sin_entidades_cronicas": 0.2599,
+        "cota_inferior_pendientes_a_tiempo": 0.159,
+        "ingenua_solo_resueltos": 0.1771
+      },
+      "2023": {
+        "n": 154300,
+        "pendientes": 3668,
+        "pendientes_en_5_entidades": 0.5243,
+        "km_todas": 0.1135,
+        "ic95": [
+          0.1119,
+          0.1151
+        ],
+        "sin_entidades_cronicas": 0.1049,
+        "cota_inferior_pendientes_a_tiempo": 0.0897,
+        "ingenua_solo_resueltos": 0.0919
+      },
+      "2024": {
+        "n": 135580,
+        "pendientes": 3822,
+        "pendientes_en_5_entidades": 0.3773,
+        "km_todas": 0.1109,
+        "ic95": [
+          0.1093,
+          0.1126
+        ],
+        "sin_entidades_cronicas": 0.1008,
+        "cota_inferior_pendientes_a_tiempo": 0.0827,
+        "ingenua_solo_resueltos": 0.0851
+      },
+      "2025": {
+        "n": 143507,
+        "pendientes": 8006,
+        "pendientes_en_5_entidades": 0.3871,
+        "km_todas": 0.137,
+        "ic95": [
+          0.1352,
+          0.1388
+        ],
+        "sin_entidades_cronicas": 0.1237,
+        "cota_inferior_pendientes_a_tiempo": 0.0812,
+        "ingenua_solo_resueltos": 0.086
+      },
+      "2026": {
+        "n": 84232,
+        "pendientes": 14610,
+        "pendientes_en_5_entidades": 0.2544,
+        "km_todas": 0.165,
+        "ic95": [
+          0.1623,
+          0.1678
+        ],
+        "sin_entidades_cronicas": 0.1547,
+        "cota_inferior_pendientes_a_tiempo": 0.0635,
+        "ingenua_solo_resueltos": 0.0768
+      }
+    }
+  },
+  "cox_concordancia": 0.5869,
+  "modelo": {
+    "n_train": 231416,
+    "n_test": 96489,
+    "variables": [
+      "DE_TIPO_INSTITUCION",
+      "DE_MEDIO_PRESENTACION",
+      "DE_MEDIO_RECEPCION",
+      "DE_SERVICIO",
+      "DE_COMPETENCIA",
+      "DE_CLASIF_1",
+      "CO_ADMIN_SUCE",
+      "DIA_SEMANA"
+    ],
+    "excluidos_concluido_anticipadamente": 0.3816,
+    "logistica": {
+      "roc_auc": 0.7659456146300189,
+      "pr_auc": 0.5463618848516331,
+      "brier": 0.16135168004897563,
+      "prevalencia": 0.2638124553057862
+    },
+    "lightgbm": {
+      "roc_auc": 0.7672370282653714,
+      "pr_auc": 0.5475755434563143,
+      "brier": 0.16144843769854228,
+      "prevalencia": 0.2638124553057862,
+      "ic95_bootstrap": {
+        "roc_auc": [
+          0.764,
+          0.7702
+        ],
+        "pr_auc": [
+          0.541,
+          0.5537
+        ],
+        "brier": [
+          0.1602,
+          0.1627
+        ]
+      }
+    },
+    "sin_establecimiento": {
+      "logistica": {
+        "roc_auc": 0.6953946684573385,
+        "pr_auc": 0.45600457496304575,
+        "brier": 0.17398413845300248,
+        "prevalencia": 0.2638124553057862
+      },
+      "lightgbm": {
+        "roc_auc": 0.699888751916184,
+        "pr_auc": 0.4630033559163698,
+        "brier": 0.17302509026279023,
+        "prevalencia": 0.2638124553057862,
+        "ic95_bootstrap": {
+          "roc_auc": [
+            0.6963,
+            0.7038
+          ],
+          "pr_auc": [
+            0.4565,
+            0.4694
+          ],
+          "brier": [
+            0.1718,
+            0.1743
+          ]
+        }
+      }
+    },
+    "mejor_iteracion": 218
+  },
+  "shap_importancia": {
+    "CO_ADMIN_SUCE": 0.8584,
+    "DE_CLASIF_1": 0.2906,
+    "DE_SERVICIO": 0.178,
+    "DE_MEDIO_RECEPCION": 0.0581,
+    "DE_COMPETENCIA": 0.0305,
+    "DE_TIPO_INSTITUCION": 0.0211,
+    "DE_MEDIO_PRESENTACION": 0.0199,
+    "DIA_SEMANA": 0.0165
+  },
+  "benchmark": {
+    "establecimientos": 347,
+    "media": 0.2111,
+    "phi": 55.93,
+    "tau_logit": 0.6404,
+    "fuera_de_limites": {
+      "binomial_95": {
+        "Por encima": 142,
+        "Por debajo": 132
+      },
+      "binomial_99.8": {
+        "Por encima": 119,
+        "Por debajo": 117
+      },
+      "sobredispersion_95": {
+        "Por encima": 52,
+        "Por debajo": 52
+      },
+      "sobredispersion_99.8": {
+        "Por encima": 23,
+        "Por debajo": 23
+      }
+    }
+  }
+}

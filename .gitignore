@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/SHA256SUMS
+data/interim/
+models/*.joblib
+.env
+.DS_Store
