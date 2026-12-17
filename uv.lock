@@ -709,7 +709,7 @@ wheels = [
 
 [[package]]
 name = "reclamos-salud-peru"
-version = "1.2.0"
+version = "1.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "holidays" },

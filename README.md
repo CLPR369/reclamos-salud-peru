@@ -7,8 +7,9 @@
 > **In English.** Survival analysis, predictive modelling and funnel plots on **688k patient complaints** filed with
 > Peru's health services regulator (SUSALUD open data, 2021 to mid-2026). Key result: about **1 in 10 complaints
 > against health facilities has no recorded outcome when the 30-business-day legal deadline expires** (10-12% in
-> 2023-2025), and missing outcomes at insurers are a **data-quality problem concentrated in 5 institutions**
-> (94-99% of pending cases in each 2022-2025 cohort). Methods: Kaplan-Meier with right-censoring and Peruvian holidays, sensitivity bounds,
+> 2023-2025, robust to sensitivity checks). At insurers, pending cases are **concentrated in 5 institutions**
+> (94-99% of each 2022-2025 cohort), a pattern consistent with records not being updated (unverified); excluding
+> them, 2-8% lack an outcome. Methods: Kaplan-Meier with right-censoring and Peruvian holidays, sensitivity bounds,
 > temporal validation of LightGBM vs logistic regression (ROC-AUC 0.767, 0.700 without facility ID, bootstrap CIs),
 > SHAP, and Spiegelhalter overdispersion-adjusted funnel plots on the logit scale. Fully reproducible
 > (`uv.lock`, one command, SHA-256 checked sources, 22 tests, CI).
@@ -32,19 +33,20 @@ financian o aseguran (SIS, EsSalud, EPS, aseguradoras privadas). **UGIPRESS**: u
 | | Resultado |
 |---|---|
 | Establecimientos (IPRESS) | **Alrededor de 1 de cada 10 reclamos no tiene resultado registrado al día hábil 30**: 10.5 %, 10.1 % y 12.4 % en las cohortes 2023, 2024 y 2025 (rango de sensibilidad 8-14 %). La cohorte 2026 sigue abierta. |
-| Aseguradoras (IAFAS) | Los reclamos sin resultado son sobre todo un **problema de registro concentrado en 5 IAFAS**, que reúnen entre el 94 % y el 99 % de los pendientes de cada cohorte 2022-2025. Sin ellas, la proporción es de 2 % a 5 % desde 2023. |
+| Aseguradoras (IAFAS) | Los reclamos sin resultado están **concentrados en 5 IAFAS**, que reúnen entre el 94 % y el 99 % de los pendientes de cada cohorte 2022-2025. El patrón es compatible con registros que no se actualizan, pero **no está verificado**: también podría tratarse de reclamos sin atender. Sin esas entidades, la proporción queda entre 2 % y 8 % desde 2023, según el criterio usado. |
 | Por qué importa medirlo bien | Calcular el porcentaje solo con reclamos ya resueltos esconde a los pendientes. En IPRESS 2025 daría 8.6 % en lugar de 12.4 %. |
-| Servicio más lento (IPRESS) | **Hospitalización**: 24 % sin resultado registrado al día hábil 30, frente a 12 % en consulta externa. Muchos reclamos se resuelven al filo del plazo. |
+| Servicio más lento (IPRESS) | **Hospitalización**: 21 % sin resultado registrado al día hábil 30 (rango 13-24 %), frente a 12 % en consulta externa (rango 8-12 %), con la misma regla que el titular. Muchos reclamos se resuelven al filo del plazo. |
 | Modelo predictivo | ROC-AUC **0.767** (IC 95 % 0.764-0.770) en 2025, entrenado con 2021-2024; **0.700 sin el código de establecimiento**. Prevalencia de fundados 26 %. |
 | Variabilidad institucional | El establecimiento es la variable más asociada a que un reclamo sea declarado fundado. Con límites ajustados por sobredispersión, 23 de 347 establecimientos quedan por encima y 23 por debajo del límite de 99.8 % (con límites binomiales ingenuos serían 236). |
 
-**Cómo leer estas cifras.** Miden **resultados registrados** en el sistema de SUSALUD, no el cumplimiento legal
-comprobado de cada institución. Un reclamo puede figurar sin resultado porque la entidad no actualizó su registro. Este
-análisis no es una fiscalización ni evalúa a instituciones concretas.
+*Alcance: las cifras miden resultados **registrados** en el sistema de SUSALUD, no incumplimientos legales comprobados
+(ver [Limitaciones](#limitaciones)).*
 
-La lectura para gestión: el primer problema visible es la **calidad del registro**, concentrada en pocas entidades.
-Corregido eso, alrededor de uno de cada diez reclamos en establecimientos sigue sin resultado al vencer el plazo, y la
-hospitalización es el servicio más rezagado.
+La lectura para gestión: alrededor de uno de cada diez reclamos en establecimientos sigue sin resultado registrado al
+vencer el plazo, y la hospitalización es el servicio más rezagado. Antes de sacar conclusiones sobre las aseguradoras
+habría que verificar con las propias entidades por qué tantos reclamos figuran pendientes.
+
+<p align="center"><img src="reports/figures/00_dashboard.png" width="90%"><br><em>Dashboard interactivo (Streamlit), incluido en el repositorio.</em></p>
 
 <p align="center"><img src="reports/figures/03_kaplan_meier_servicio.png" width="85%"></p>
 
@@ -60,10 +62,18 @@ hospitalización es el servicio más rezagado.
 - **Plazo legal:** 30 días hábiles "contados desde el día siguiente de su recepción" ([DS 002-2019-SA](https://busquedas.elperuano.pe/dispositivo/NL/1736853-1), art. 11). El tiempo se mide en días hábiles del intervalo (presentación, resultado], sin fines de semana ni **feriados nacionales del Perú** (librería `holidays`).
 - **Evento:** el reclamo tiene resultado registrado. **Censura:** sigue pendiente al corte (30/06/2026).
 - **Métrica:** S(30) de Kaplan-Meier por tipo de institución y año de presentación, con IC 95 %. En las cohortes 2022-2025 todo reclamo tiene más de 30 días hábiles de seguimiento, así que S(30) equivale a contar a los pendientes como "sin resultado"; Kaplan-Meier importa sobre todo para la cohorte 2026, aún abierta. Lo que corrige el sesgo de la tasa ingenua es **no excluir a los pendientes**.
-- **Sensibilidad por entidad.** Se marcan como de *registro crónico* las entidades con al menos 30 reclamos presentados entre 2022 y 2025 y la mitad o más todavía sin resultado (5 IAFAS y 20 IPRESS). Un reclamo de 2022 que sigue "En trámite" en 2026 es más probablemente un registro sin actualizar que un caso en curso. Se reporta un rango: desde contar a los pendientes como resueltos a tiempo (cota inferior) hasta contarlos como sin resultado (todas las entidades); la cifra central excluye a las entidades de registro crónico.
+- **Sensibilidad por entidad.** Se marcan como de *registro crónico* las entidades con al menos 30 reclamos presentados entre 2022 y 2025 y la mitad o más todavía sin resultado: 23 entidades, 5 con reclamos de IAFAS y 20 con reclamos de IPRESS (algunas declaran de ambos tipos). Un reclamo de 2022 que sigue "En trámite" en 2026 es más probablemente un registro sin actualizar que un caso en curso, aunque esto no se ha verificado con las entidades. Se reporta un rango: desde contar a los pendientes como resueltos a tiempo (cota inferior) hasta contarlos como sin resultado (todas las entidades); la cifra central excluye a las entidades de registro crónico.
+- **¿Depende del criterio?** Como las entidades se eligen por su propio resultado, se probaron otros umbrales y una definición tomada solo de la cohorte 2022, que no se superpone con las cohortes reportadas. La cifra de IPRESS es estable; la de IAFAS depende del criterio:
+
+  | Criterio de registro crónico | Entidades | IPRESS 2023 / 2024 / 2025 | IAFAS 2023 / 2024 / 2025 |
+  |---|---|---|---|
+  | ≥30 % sin resultado | 37 | 10.4 / 9.9 / 11.9 % | 4.4 / 2.6 / 2.1 % |
+  | **≥50 % sin resultado (central)** | 23 | **10.5 / 10.1 / 12.4 %** | **4.6 / 2.6 / 2.1 %** |
+  | ≥70 % sin resultado | 9 | 10.8 / 10.6 / 13.1 % | 7.6 / 5.5 / 4.6 % |
+  | Definida solo con la cohorte 2022 | 11 | 10.4 / 10.3 / 13.3 % | 7.6 / 5.5 / 4.6 % |
 - **Cohortes 2022-2026.** 2021 se excluye: es el primer año del registro y su cobertura es incompleta (unos 1 200 reclamos al mes frente a unos 14 000 desde 2023). 2022 también arranca con cobertura baja, por eso no entra en el titular.
 - Se excluyen 4 397 registros trasladados a otra entidad, acumulados o archivados por duplicidad (no los resuelve quien los declara) y 1 197 con fecha de resultado posterior al corte (errores de registro).
-- Curvas de Kaplan-Meier por servicio. Como análisis exploratorio se ajusta un modelo de Cox (índice de concordancia 0.59, bajo); no se usa para conclusiones porque falta verificar el supuesto de riesgos proporcionales y modelar riesgos competitivos.
+- Curvas de Kaplan-Meier por servicio, con la misma regla que el titular. Como análisis exploratorio se ajusta un modelo de Cox (índice de concordancia 0.59, bajo); no se usa para conclusiones porque falta verificar el supuesto de riesgos proporcionales y modelar riesgos competitivos.
 
 ### 3. Modelo predictivo (`src/reclamos/model.py`)
 - **Pregunta:** entre los reclamos que llegan a una decisión de fondo, ¿qué atributos se asocian a que la institución lo declare *fundado o fundado parcial* frente a *infundado o improcedente*? Se excluyen los pendientes y el 38 % concluido anticipadamente (desistimiento, trato directo), que es una selección no aleatoria.
@@ -94,7 +104,7 @@ códigos reales de los establecimientos.
 
 - **Fuente:** [Reclamos, SUSALUD Datos Abiertos](http://datos.susalud.gob.pe/dataset/reclamos), publicado por la
   Superintendencia Nacional de Salud. Versión usada: archivos `RECLAMOS_2021_v3` a `RECLAMOS_2026` (dataset modificado
-  el 17/09/2026, consultado el 16/12/2026). Las huellas SHA-256 de cada archivo están en `data/raw/SHA256SUMS`.
+  el 17/09/2026, descargado a fines de noviembre de 2026). Las huellas SHA-256 de cada archivo están en `data/raw/SHA256SUMS`.
 - **Licencia de los datos:** la ficha del dataset no especifica una licencia ("License Not Specified"), pero el
   [portal de datos abiertos de SUSALUD](http://datos.susalud.gob.pe/nosotros) declara que su información se publica para
   ser "reutilizada libremente por personas o instituciones públicas o privadas, sin limitaciones". Se citan la fuente y la
@@ -133,6 +143,8 @@ métricas en `reports/metrics.json`.
 uv run streamlit run app/app.py
 ```
 Filtros por tipo de institución, servicio y año; tendencia mensual, causas, tiempos de respuesta y resultados del modelo.
+No muestra ni permite ordenar establecimientos. Su indicador de "sin resultado registrado" incluye a todas las entidades
+(cota superior del rango).
 
 ## Estructura
 
@@ -141,7 +153,7 @@ Filtros por tipo de institución, servicio y año; tendencia mensual, causas, ti
 ├── CHANGELOG.md               Cambios entre versiones
 ├── data/processed/            Datos limpios y seudonimizados (Parquet) y tablas agregadas
 ├── data/raw/SHA256SUMS        Huellas de los archivos fuente
-├── reports/figures/           Figuras generadas
+├── reports/figures/           Figuras generadas (00: captura del dashboard)
 ├── reports/metrics.json       Métricas del análisis y del modelo
 ├── scripts/reproducir.py      Un comando: descarga o ingesta (opcional), análisis y pruebas
 ├── scripts/run_analysis.py    Análisis completo
@@ -156,6 +168,14 @@ Filtros por tipo de institución, servicio y año; tendencia mensual, causas, ti
 - El plazo se mide hasta la fecha de resultado, no hasta la notificación al usuario.
 - El dataset no incluye el texto del reclamo ni la región del establecimiento; un siguiente paso es cruzarlo con RENIPRESS para análisis geográfico y por sector (público, privado, EsSalud).
 - El modelo describe patrones históricos de autocalificación; no evalúa si una decisión fue correcta.
+- La concentración de pendientes en pocas IAFAS e IPRESS se interpreta como posible falta de actualización del registro, pero no se ha contrastado con SUSALUD ni con las entidades.
+- Las cifras son de resultados registrados, no de incumplimientos legales comprobados. Este análisis no es una fiscalización.
+- `--descargar` depende de que SUSALUD mantenga los archivos y su formato; si cambian, las huellas SHA-256 lo detectan.
+
+## Próximamente
+1. **v1.1** (cuando se publique 2026 completo).
+2. **Dashboard en la nube** (Streamlit Community Cloud).
+3. **Análisis por sector** (público, privado, EsSalud) cruzando con RENIPRESS, que además permitirá medir el efecto de los días no laborables.
 
 Los cambios entre versiones están en [CHANGELOG.md](CHANGELOG.md).
 

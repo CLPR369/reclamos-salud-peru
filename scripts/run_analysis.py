@@ -70,29 +70,47 @@ def main() -> None:
 
     # 3. Supervivencia: tiempo hasta el resultado
     d = survival.preparar(df, corte)
-    ipress = d[(d["DE_TIPO_INSTITUCION"] == "IPRESS") & d["ANIO_PRESEN"].between(2022, 2026)]
-    kms = survival.km_por_grupo(ipress, "DE_SERVICIO", top=6)
+    coh = d[d["ANIO_PRESEN"].between(2022, 2026) & d["DE_TIPO_INSTITUCION"].isin(["IPRESS", "IAFAS"])]
+    cronicas = survival.entidades_cronicas(coh)
+    # Misma regla que el titular: sin las entidades con registro crónicamente sin actualizar.
+    ipress = coh[coh["DE_TIPO_INSTITUCION"] == "IPRESS"]
+    kms = survival.km_por_grupo(ipress[~ipress["CO_ADMIN_DECLA"].isin(cronicas)], "DE_SERVICIO", top=6)
     fig, ax = plt.subplots(figsize=(9, 4.5))
-    fuera = {}
-    for nombre, km in kms.items():
+    for _, km in kms.items():
         km.plot_survival_function(ax=ax, ci_show=False, lw=2)
-        fuera[nombre] = survival.prob_fuera_de_plazo(km)
     ax.axvline(PLAZO_LEGAL_DIAS_HABILES, color="k", ls="--", lw=1)
     ax.text(PLAZO_LEGAL_DIAS_HABILES + 1, 0.9, "Plazo legal\n30 días hábiles", fontsize=9)
-    ax.set(xlim=(0, 90), title="Reclamos aún sin resultado según días hábiles transcurridos (IPRESS)",
+    ax.set(xlim=(0, 90), title="Reclamos aún sin resultado registrado según días hábiles (IPRESS 2022-2026)",
            xlabel="Días hábiles desde la presentación", ylabel="Proporción sin resultado (Kaplan-Meier)")
     ax.legend(frameon=False, fontsize=8)
+    fig.text(0.5, -0.02, "Sin las entidades con registro crónicamente sin actualizar "
+             "(misma regla que el titular).",
+             ha="center", fontsize=8, color="#555555")
     guardar("03_kaplan_meier_servicio.png")
-    out["prob_sin_resultado_dia30_por_servicio"] = {k: round(v, 4) for k, v in fuera.items()}
+    serv = survival.sensibilidad_por_cohorte(ipress[ipress["DE_SERVICIO"].isin(list(kms))], ["DE_SERVICIO"],
+                                             cronicas)
+    out["sin_resultado_dia30_por_servicio_ipress"] = {
+        r.DE_SERVICIO: {"cota_inferior": round(r.cota_inferior, 4),
+                        "sin_entidades_cronicas": round(r.sin_cronicas, 4),
+                        "km_todas": round(r.km_todas, 4)} for r in serv.itertuples()}
+
+    # Sensibilidad de la definición de "registro crónico" (umbral y definición sin circularidad).
+    por = ["DE_TIPO_INSTITUCION", "ANIO_PRESEN"]
+    umbrales = {}
+    for nombre, kw in [("umbral_30", {"umbral": 0.3}), ("umbral_50", {"umbral": 0.5}),
+                       ("umbral_70", {"umbral": 0.7}), ("solo_cohorte_2022", {"anios": (2022, 2022)})]:
+        c = survival.entidades_cronicas(coh, **kw)
+        sv = survival.sensibilidad_por_cohorte(coh[coh["ANIO_PRESEN"].between(2023, 2025)], por, c)
+        umbrales[nombre] = {"entidades": int(len(c)), **{
+            f"{r.DE_TIPO_INSTITUCION} {int(r.ANIO_PRESEN)}": round(r.sin_cronicas, 4)
+            for r in sv.itertuples()}}
+    out["sensibilidad_definicion_cronicas"] = umbrales
 
     # Reclamos sin resultado registrado al día hábil 30, por cohorte de presentación.
     # 2021 se excluye: es el primer año del registro y su cobertura es incompleta (~1 200 reclamos/mes
     # frente a ~14 000 desde 2023), con reclamos que se declaran tarde y de forma selectiva.
     # Se reporta un rango: los pendientes antiguos se concentran en pocas entidades que parecen no
     # actualizar su registro, así que no todo pendiente es un reclamo sin respuesta.
-    coh = d[d["ANIO_PRESEN"].between(2022, 2026) & d["DE_TIPO_INSTITUCION"].isin(["IPRESS", "IAFAS"])]
-    cronicas = survival.entidades_cronicas(coh)
-    por = ["DE_TIPO_INSTITUCION", "ANIO_PRESEN"]
     inc = survival.sensibilidad_por_cohorte(coh, por, cronicas)
     inc["ANIO_PRESEN"] = inc["ANIO_PRESEN"].astype(int)
     conc = (coh[coh["EVENTO"] == 0].groupby(por)["CO_ADMIN_DECLA"]

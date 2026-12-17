@@ -1,6 +1,6 @@
 [project]
 name = "reclamos-salud-peru"
-version = "1.2.0"
+version = "1.0.0"
 description = "Análisis de supervivencia, modelo predictivo y benchmarking bayesiano de los reclamos en salud del Perú (SUSALUD)"
 requires-python = "==3.11.*"
 dependencies = [

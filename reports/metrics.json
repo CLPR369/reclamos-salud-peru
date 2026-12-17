@@ -2,13 +2,75 @@
   "n_reclamos": 688681,
   "fecha_corte": "2026-06-30",
   "establecimientos": 1194,
-  "prob_sin_resultado_dia30_por_servicio": {
-    "Consulta Externa": 0.123,
-    "Emergencia": 0.1364,
-    "Oficinas o áreas administrativas de IAFAS o IPRESS o UGIPRESS": 0.1424,
-    "Servicios Médicos de Apoyo": 0.1555,
-    "Hospitalización": 0.2378,
-    "Farmacia": 0.1862
+  "sin_resultado_dia30_por_servicio_ipress": {
+    "Consulta Externa": {
+      "cota_inferior": 0.0753,
+      "sin_entidades_cronicas": 0.1152,
+      "km_todas": 0.123
+    },
+    "Emergencia": {
+      "cota_inferior": 0.0835,
+      "sin_entidades_cronicas": 0.1217,
+      "km_todas": 0.1364
+    },
+    "Farmacia": {
+      "cota_inferior": 0.1232,
+      "sin_entidades_cronicas": 0.1833,
+      "km_todas": 0.1862
+    },
+    "Hospitalización": {
+      "cota_inferior": 0.1347,
+      "sin_entidades_cronicas": 0.2122,
+      "km_todas": 0.2378
+    },
+    "Oficinas o áreas administrativas de IAFAS o IPRESS o UGIPRESS": {
+      "cota_inferior": 0.0935,
+      "sin_entidades_cronicas": 0.1364,
+      "km_todas": 0.1424
+    },
+    "Servicios Médicos de Apoyo": {
+      "cota_inferior": 0.1066,
+      "sin_entidades_cronicas": 0.1505,
+      "km_todas": 0.1555
+    }
+  },
+  "sensibilidad_definicion_cronicas": {
+    "umbral_30": {
+      "entidades": 37,
+      "IAFAS 2023": 0.044,
+      "IAFAS 2024": 0.0257,
+      "IAFAS 2025": 0.0215,
+      "IPRESS 2023": 0.1042,
+      "IPRESS 2024": 0.0995,
+      "IPRESS 2025": 0.1187
+    },
+    "umbral_50": {
+      "entidades": 23,
+      "IAFAS 2023": 0.0458,
+      "IAFAS 2024": 0.0264,
+      "IAFAS 2025": 0.0215,
+      "IPRESS 2023": 0.1049,
+      "IPRESS 2024": 0.1008,
+      "IPRESS 2025": 0.1237
+    },
+    "umbral_70": {
+      "entidades": 9,
+      "IAFAS 2023": 0.0757,
+      "IAFAS 2024": 0.055,
+      "IAFAS 2025": 0.0458,
+      "IPRESS 2023": 0.1076,
+      "IPRESS 2024": 0.1064,
+      "IPRESS 2025": 0.1312
+    },
+    "solo_cohorte_2022": {
+      "entidades": 11,
+      "IAFAS 2023": 0.0757,
+      "IAFAS 2024": 0.055,
+      "IAFAS 2025": 0.0458,
+      "IPRESS 2023": 0.1036,
+      "IPRESS 2024": 0.1032,
+      "IPRESS 2025": 0.1325
+    }
   },
   "sin_resultado_dia30_por_cohorte": {
     "entidades_cronicas": {
