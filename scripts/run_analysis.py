@@ -34,6 +34,10 @@ plt.rcParams.update({"figure.dpi": 130, "axes.spines.top": False, "axes.spines.r
                      "axes.titleweight": "bold", "font.size": 10})
 
 
+TABLERO = RAIZ / "data" / "processed" / "tablero"
+TABLERO.mkdir(parents=True, exist_ok=True)
+
+
 def guardar(nombre: str) -> None:
     plt.tight_layout()
     plt.savefig(FIG / nombre, bbox_inches="tight")
@@ -87,6 +91,13 @@ def main() -> None:
              "(misma regla que el titular).",
              ha="center", fontsize=8, color="#555555")
     guardar("03_kaplan_meier_servicio.png")
+    curvas = []
+    for nombre, km in kms.items():
+        sf = km.survival_function_.iloc[:, 0]
+        t = np.arange(0, 91)
+        curvas.append(pd.DataFrame({"servicio": nombre, "dia": t,
+                                    "sin_resultado": sf.reindex(sf.index.union(t)).ffill().loc[t].values}))
+    pd.concat(curvas).to_parquet(TABLERO / "km_servicio.parquet", index=False)
     serv = survival.sensibilidad_por_cohorte(ipress[ipress["DE_SERVICIO"].isin(list(kms))], ["DE_SERVICIO"],
                                              cronicas)
     out["sin_resultado_dia30_por_servicio_ipress"] = {
@@ -203,12 +214,21 @@ def main() -> None:
     axs[2].set(title=f"Calibración (Brier={m_gbm['brier']:.3f})", xlabel="Probabilidad predicha",
                ylabel="Frecuencia observada")
     guardar("05_modelo_evaluacion.png")
+    idx_roc = np.unique(np.linspace(0, len(fpr) - 1, 300).astype(int))
+    idx_pr = np.unique(np.linspace(0, len(pr) - 1, 300).astype(int))
+    curvas_modelo = {"roc": {"fpr": fpr[idx_roc].round(4).tolist(), "tpr": tpr[idx_roc].round(4).tolist()},
+                     "pr": {"recall": rc[idx_pr].round(4).tolist(),
+                            "precision": pr[idx_pr].round(4).tolist()},
+                     "calibracion": {"predicha": mp.round(4).tolist(), "observada": fp.round(4).tolist()},
+                     "prevalencia": round(float(yte.mean()), 4)}
 
     muestra = Xte.sample(min(5000, len(Xte)), random_state=7)
     sv = shap.TreeExplainer(gbm).shap_values(muestra)
     sv = sv[1] if isinstance(sv, list) else sv
     imp = pd.Series(np.abs(sv).mean(axis=0), index=muestra.columns).sort_values()
     out["shap_importancia"] = imp.round(4)[::-1].to_dict()
+    curvas_modelo["shap"] = imp.round(4)[::-1].to_dict()
+    (TABLERO / "modelo_curvas.json").write_text(json.dumps(curvas_modelo), encoding="utf-8")
     fig, ax = plt.subplots(figsize=(7, 4))
     ax.barh(imp.index, imp.values, color=AZUL)
     ax.set(title="Importancia de variables (media |SHAP|)\nasociación, no causalidad",
@@ -245,6 +265,14 @@ def main() -> None:
              "disposición a reconocer fallas.\nSin ajuste por tipo de casos. No es un ranking de calidad.",
              ha="center", fontsize=8, color="#555555")
     guardar("07_funnel_establecimientos.png")
+    # Para el dashboard: solo tamaño, tasa y zona, sin identificadores ni seudónimos.
+    puntos = pd.DataFrame({"n": g["n"].values, "tasa": g["tasa_cruda"].values, "zona": senal.values})
+    puntos.sample(frac=1, random_state=7).to_parquet(TABLERO / "funnel_puntos.parquet", index=False)
+    lim = {"n": n.round(2).tolist(), "media": round(f.p0, 4)}
+    for z, etiqueta in [(1.96, "95"), (3.09, "99.8")]:
+        inf, sup = f.limites(n, z, True)
+        lim[f"inf_{etiqueta}"], lim[f"sup_{etiqueta}"] = np.round(inf, 4).tolist(), np.round(sup, 4).tolist()
+    (TABLERO / "funnel_limites.json").write_text(json.dumps(lim), encoding="utf-8")
 
     texto = json.dumps(out, indent=2, ensure_ascii=False, default=str)
     (RAIZ / "reports" / "metrics.json").write_text(texto, encoding="utf-8")

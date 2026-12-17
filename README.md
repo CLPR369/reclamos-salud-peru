@@ -3,6 +3,7 @@
 [![CI](https://github.com/CLPR369/reclamos-salud-peru/actions/workflows/ci.yml/badge.svg)](https://github.com/CLPR369/reclamos-salud-peru/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11-blue)
 ![Licencia](https://img.shields.io/badge/c%C3%B3digo-MIT-green)
+[![Dashboard](https://img.shields.io/badge/dashboard-en%20l%C3%ADnea-E040FB)](https://reclamos-salud-peru.streamlit.app/)
 
 > **In English.** Survival analysis, predictive modelling and funnel plots on **688k patient complaints** filed with
 > Peru's health services regulator (SUSALUD open data, 2021 to mid-2026). Key result: about **1 in 10 complaints
@@ -46,7 +47,7 @@ La lectura para gestión: alrededor de uno de cada diez reclamos en establecimie
 vencer el plazo, y la hospitalización es el servicio más rezagado. Antes de sacar conclusiones sobre las aseguradoras
 habría que verificar con las propias entidades por qué tantos reclamos figuran pendientes.
 
-<p align="center"><img src="reports/figures/00_dashboard.png" width="90%"><br><em>Dashboard interactivo (Streamlit), incluido en el repositorio.</em></p>
+<p align="center"><a href="https://reclamos-salud-peru.streamlit.app/"><img src="reports/figures/00_dashboard.png" width="90%"></a><br><em><a href="https://reclamos-salud-peru.streamlit.app/">Abrir el dashboard interactivo</a> (Streamlit).</em></p>
 
 <p align="center"><img src="reports/figures/03_kaplan_meier_servicio.png" width="85%"></p>
 
@@ -139,6 +140,8 @@ métricas en `reports/metrics.json`.
 
 ### Dashboard interactivo
 
+En línea: **https://reclamos-salud-peru.streamlit.app/**. Para correrlo en local:
+
 ```bash
 uv run streamlit run app/app.py
 ```
@@ -149,7 +152,7 @@ No muestra ni permite ordenar establecimientos. Su indicador de "sin resultado r
 ## Estructura
 
 ```
-├── app/app.py                 Dashboard en Streamlit
+├── app/app.py                 Dashboard en Streamlit (en línea en reclamos-salud-peru.streamlit.app)
 ├── CHANGELOG.md               Cambios entre versiones
 ├── data/processed/            Datos limpios y seudonimizados (Parquet) y tablas agregadas
 ├── data/raw/SHA256SUMS        Huellas de los archivos fuente
@@ -174,8 +177,7 @@ No muestra ni permite ordenar establecimientos. Su indicador de "sin resultado r
 
 ## Próximamente
 1. **v1.1** (cuando se publique 2026 completo).
-2. **Dashboard en la nube** (Streamlit Community Cloud).
-3. **Análisis por sector** (público, privado, EsSalud) cruzando con RENIPRESS, que además permitirá medir el efecto de los días no laborables.
+2. **Análisis por sector** (público, privado, EsSalud) cruzando con RENIPRESS, que además permitirá medir el efecto de los días no laborables.
 
 Los cambios entre versiones están en [CHANGELOG.md](CHANGELOG.md).
 
