@@ -29,9 +29,16 @@ FIG = RAIZ / "reports" / "figures"
 PROC = RAIZ / "data" / "processed"
 FIG.mkdir(parents=True, exist_ok=True)
 
-AZUL, NARANJA, GRIS = "#2a6f97", "#e07a5f", "#8d99ae"
-plt.rcParams.update({"figure.dpi": 130, "axes.spines.top": False, "axes.spines.right": False,
-                     "axes.titleweight": "bold", "font.size": 10})
+# Mismo estilo que el dashboard: panel morado oscuro con acentos cian, magenta y ámbar.
+AZUL, NARANJA, GRIS = "#22D3EE", "#FB7185", "#A49CC8"
+PANEL, TEXTO, TENUE, LINEA = "#15103A", "#ECE9FF", "#A49CC8", "#6B6394"
+SERIES = ["#22D3EE", "#E040FB", "#FBBF24", "#8B5CF6", "#FB7185", "#34D399"]
+plt.rcParams.update({
+    "figure.dpi": 130, "axes.spines.top": False, "axes.spines.right": False, "axes.titleweight": "bold",
+    "font.size": 10, "figure.facecolor": PANEL, "axes.facecolor": PANEL, "savefig.facecolor": PANEL,
+    "text.color": TEXTO, "axes.labelcolor": TEXTO, "axes.titlecolor": TEXTO, "xtick.color": TENUE,
+    "ytick.color": TENUE, "axes.edgecolor": LINEA, "axes.grid": True, "grid.color": "#2A2357",
+    "grid.linewidth": 0.6, "legend.labelcolor": TEXTO, "axes.prop_cycle": plt.cycler(color=SERIES)})
 
 
 TABLERO = RAIZ / "data" / "processed" / "tablero"
@@ -59,7 +66,7 @@ def main() -> None:
     # 1. Serie mensual
     serie = (df.groupby(["MES_PRESEN", "DE_TIPO_INSTITUCION"]).size().unstack(fill_value=0))
     serie.to_parquet(PROC / "serie_mensual.parquet")
-    ax = serie[["IPRESS", "IAFAS"]].plot(figsize=(9, 3.6), color=[AZUL, NARANJA], lw=2)
+    ax = serie[["IPRESS", "IAFAS"]].plot(figsize=(9, 3.6), color=[AZUL, "#E040FB"], lw=2)
     ax.set(title="Reclamos en salud presentados por mes", xlabel="", ylabel="Reclamos")
     ax.legend(["Establecimientos (IPRESS)", "Aseguradoras (IAFAS)"], frameon=False)
     guardar("01_serie_mensual.png")
@@ -82,14 +89,14 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(9, 4.5))
     for _, km in kms.items():
         km.plot_survival_function(ax=ax, ci_show=False, lw=2)
-    ax.axvline(PLAZO_LEGAL_DIAS_HABILES, color="k", ls="--", lw=1)
+    ax.axvline(PLAZO_LEGAL_DIAS_HABILES, color=TENUE, ls="--", lw=1)
     ax.text(PLAZO_LEGAL_DIAS_HABILES + 1, 0.9, "Plazo legal\n30 días hábiles", fontsize=9)
     ax.set(xlim=(0, 90), title="Reclamos aún sin resultado registrado según días hábiles (IPRESS 2022-2026)",
            xlabel="Días hábiles desde la presentación", ylabel="Proporción sin resultado (Kaplan-Meier)")
     ax.legend(frameon=False, fontsize=8)
     fig.text(0.5, -0.02, "Sin las entidades con registro crónicamente sin actualizar "
              "(misma regla que el titular).",
-             ha="center", fontsize=8, color="#555555")
+             ha="center", fontsize=8, color=TENUE)
     guardar("03_kaplan_meier_servicio.png")
     curvas = []
     for nombre, km in kms.items():
@@ -141,14 +148,15 @@ def main() -> None:
             for r in g.itertuples()} for t, g in inc.groupby("DE_TIPO_INSTITUCION")}}
     fig, axs = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
     for ax, tipo in zip(axs, ["IPRESS", "IAFAS"], strict=True):
+        c = AZUL if tipo == "IPRESS" else "#E040FB"
         g = inc[inc["DE_TIPO_INSTITUCION"] == tipo].sort_values("ANIO_PRESEN")
         x = g["ANIO_PRESEN"].values
-        ax.fill_between(x, g["cota_inferior"], g["km_todas"], color=AZUL, alpha=0.15,
+        ax.fill_between(x, g["cota_inferior"], g["km_todas"], color=c, alpha=0.15,
                         label="Rango plausible")
-        ax.plot(x, g["km_todas"], "-", color=AZUL, lw=1, alpha=0.7, label="Todas las entidades")
-        ax.plot(x, g["sin_cronicas"], "-", color=AZUL, lw=2.5, label="Sin entidades con registro crónico")
-        ax.plot(x[:-1], g["sin_cronicas"].values[:-1], "o", color=AZUL, ms=6)
-        ax.plot(x[-1:], g["sin_cronicas"].values[-1:], "o", mfc="white", mec=AZUL, ms=7, mew=2)
+        ax.plot(x, g["km_todas"], "-", color=c, lw=1, alpha=0.7, label="Todas las entidades")
+        ax.plot(x, g["sin_cronicas"], "-", color=c, lw=2.5, label="Sin entidades con registro crónico")
+        ax.plot(x[:-1], g["sin_cronicas"].values[:-1], "o", color=c, ms=6)
+        ax.plot(x[-1:], g["sin_cronicas"].values[-1:], "o", mfc=PANEL, mec=c, ms=7, mew=2)
         ax.annotate("2026\nprovisional", (x[-1], g["sin_cronicas"].values[-1]), textcoords="offset points",
                     xytext=(-8, 12), ha="center", fontsize=8, color=GRIS)
         ax.set(title=tipo, xlabel="Año de presentación", xticks=x)
@@ -159,7 +167,7 @@ def main() -> None:
                  fontweight="bold")
     fig.text(0.5, -0.03, "Banda: entre contar los pendientes como resueltos a tiempo (cota inferior) y como "
              "sin resultado (Kaplan-Meier, todas las entidades). No es una evaluación de cumplimiento legal.",
-             ha="center", fontsize=8, color="#555555")
+             ha="center", fontsize=8, color=TENUE)
     guardar("08_sin_resultado_cohorte.png")
 
     cox = survival.cox(d, ["DE_TIPO_INSTITUCION", "DE_SERVICIO", "DE_MEDIO_PRESENTACION", "DE_COMPETENCIA"])
@@ -170,7 +178,7 @@ def main() -> None:
     y = np.arange(len(hr))
     ax.errorbar(hr["exp(coef)"], y, xerr=[hr["exp(coef)"] - hr["exp(coef) lower 95%"],
                 hr["exp(coef) upper 95%"] - hr["exp(coef)"]], fmt="o", color=AZUL, ms=4)
-    ax.axvline(1, color="k", lw=0.8)
+    ax.axvline(1, color=TENUE, lw=0.8)
     ax.set_yticks(y, [corto(i, 60) for i in hr.index])
     ax.set_xscale("log")
     ax.set(title="Modelo de Cox: qué acelera (>1) o retrasa (<1) la respuesta",
@@ -252,18 +260,18 @@ def main() -> None:
     ax.scatter(g["n"], g["tasa_cruda"], s=10, c=colores, alpha=0.7)
     n = np.logspace(np.log10(g["n"].min()), np.log10(g["n"].max()), 200)
     for z, ls in [(1.96, "--"), (3.09, ":")]:
-        for sd, col in [(False, "#bbbbbb"), (True, "k")]:
+        for sd, col in [(False, LINEA), (True, TEXTO)]:
             inf, sup = f.limites(n, z, sd)
             ax.plot(n, sup, color=col, lw=0.8, ls=ls)
             ax.plot(n, inf, color=col, lw=0.8, ls=ls)
-    ax.axhline(f.p0, color="k", lw=1)
+    ax.axhline(f.p0, color=TEXTO, lw=1)
     ax.set_xscale("log")
     ax.set(ylim=(-0.02, 1.02), xlabel="Reclamos resueltos (escala log)", ylabel="Proporción fundados",
            title="Variabilidad entre establecimientos en la proporción de reclamos fundados\n"
-                 "negro: límites 95 % y 99.8 % con sobredispersión (logit); gris: binomiales")
+                 "claras: límites 95 % y 99.8 % con sobredispersión (logit); tenues: binomiales")
     fig.text(0.5, -0.04, "El 'fundado' lo decide la propia institución: una tasa alta puede reflejar más "
              "disposición a reconocer fallas.\nSin ajuste por tipo de casos. No es un ranking de calidad.",
-             ha="center", fontsize=8, color="#555555")
+             ha="center", fontsize=8, color=TENUE)
     guardar("07_funnel_establecimientos.png")
     # Para el dashboard: solo tamaño, tasa y zona, sin identificadores ni seudónimos.
     puntos = pd.DataFrame({"n": g["n"].values, "tasa": g["tasa_cruda"].values, "zona": senal.values})
