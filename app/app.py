@@ -213,6 +213,10 @@ with t3:
                         mode="lines+markers", line=dict(color=c, width=3),
                         marker=dict(size=9, symbol=["circle"] * (len(g) - 1) + ["circle-open"]),
                         hovertemplate="%{x}: %{y:.1%}<extra></extra>")
+    for _, g in co.groupby("DE_TIPO_INSTITUCION"):
+        ultimo = g.sort_values("ANIO_PRESEN").iloc[-1]
+        fig.add_annotation(x=ultimo["ANIO_PRESEN"], y=ultimo["sin_cronicas"], text="2026 provisional",
+                           showarrow=False, yshift=16, font=dict(size=11, color=TENUE))
     fig.update_yaxes(tickformat=".0%", title="Sin resultado al día hábil 30")
     fig.update_xaxes(dtick=1, title="Año de presentación (2026 provisional)")
     st.plotly_chart(estilo(fig, "Reclamos sin resultado registrado al vencer el plazo legal, por cohorte", 420),
