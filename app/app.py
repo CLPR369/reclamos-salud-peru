@@ -5,21 +5,15 @@ Ejecutar: streamlit run app/app.py
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-import pyarrow as pa
-import pyarrow.parquet as pq
 import streamlit as st
 
 RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "src"))
-from lifelines import KaplanMeierFitter  # noqa: E402
-
-from reclamos import survival  # noqa: E402
-from reclamos.features import PLAZO_LEGAL_DIAS_HABILES, agregar_variables  # noqa: E402
+PLAZO_LEGAL_DIAS_HABILES = 30
 
 TABLERO = RAIZ / "data/processed/tablero"
 
@@ -88,17 +82,24 @@ def tarjeta(col, num: str, valor: str, etiqueta: str, color: str) -> None:
                  f'<div class="etiqueta">{etiqueta}</div></div>', unsafe_allow_html=True)
 
 
-@st.cache_data
+@st.cache_resource
 def cargar() -> pd.DataFrame:
-    # Texto leído como categorías: usa una fracción de la memoria (necesario en Streamlit Community Cloud).
-    ruta = RAIZ / "data/processed/reclamos.parquet"
-    texto = [f.name for f in pq.read_schema(ruta)
-             if pa.types.is_string(f.type) or pa.types.is_large_string(f.type)]
-    df = agregar_variables(pq.read_table(ruta, read_dictionary=texto).to_pandas())
-    return df[df["FE_PRESEN_RECLA"].between("2021-01-01", "2026-06-30")]
+    # Tabla liviana que genera run_analysis.py (Streamlit Community Cloud tiene poca memoria).
+    return pd.read_parquet(TABLERO / "panel.parquet")
 
 
-@st.cache_data
+def sin_resultado_al_plazo(t: pd.Series, evento: pd.Series, plazo: int = PLAZO_LEGAL_DIAS_HABILES) -> float:
+    """S(plazo) de Kaplan-Meier: cuenta a los pendientes como censurados."""
+    ok = t.notna()
+    t, e = t[ok].to_numpy().astype(int), evento[ok].to_numpy().astype(bool)
+    if not len(t):
+        return float("nan")
+    en_riesgo = np.bincount(t, minlength=plazo + 1)[::-1].cumsum()[::-1][: plazo + 1]
+    eventos = np.bincount(t[e], minlength=plazo + 1)[: plazo + 1]
+    return float(np.prod(1 - np.divide(eventos, en_riesgo, out=np.zeros(plazo + 1), where=en_riesgo > 0)))
+
+
+@st.cache_resource
 def tablas() -> dict:
     return {"cohorte": pd.read_parquet(RAIZ / "data/processed/sin_resultado_cohorte.parquet"),
             "km": pd.read_parquet(TABLERO / "km_servicio.parquet"),
@@ -118,9 +119,9 @@ st.markdown('<div class="subtitulo">Datos abiertos de SUSALUD, 2021 a junio de 2
 
 with st.sidebar:
     st.header("Filtros")
-    tipo = st.multiselect("Tipo de institución", sorted(df["DE_TIPO_INSTITUCION"].dropna().unique()),
+    tipo = st.multiselect("Tipo de institución", sorted(df["tipo"].dropna().unique()),
                           default=["IPRESS", "IAFAS"])
-    servicios = st.multiselect("Servicio", sorted(df["DE_SERVICIO"].dropna().unique()), placeholder="Todos")
+    servicios = st.multiselect("Servicio", sorted(df["servicio"].dropna().unique()), placeholder="Todos")
     anios = st.slider("Año de presentación", 2021, 2026, (2021, 2026))
     st.markdown('<p class="nota">Las cifras miden resultados <b>registrados</b> en el sistema de SUSALUD, '
                 'no incumplimientos legales comprobados. "Fundado" lo declara la propia institución reclamada. '
@@ -128,19 +129,17 @@ with st.sidebar:
                 'El panel no muestra establecimientos.</p>',
                 unsafe_allow_html=True)
 
-f = df[df["DE_TIPO_INSTITUCION"].isin(tipo) & df["ANIO_PRESEN"].between(*anios)]
+f = df[df["tipo"].isin(tipo) & df["anio"].between(*anios)]
 if servicios:
-    f = f[f["DE_SERVICIO"].isin(servicios)]
+    f = f[f["servicio"].isin(servicios)]
 
-resueltos = f[f["Y_FUNDADO"].notna()]
-fundados = resueltos["Y_FUNDADO"].mean() if len(resueltos) else float("nan")
-sv = survival.preparar(f, pd.Timestamp(metricas["fecha_corte"]))
-s30 = (survival.prob_fuera_de_plazo(KaplanMeierFitter().fit(sv["T"], sv["EVENTO"]))
-       if len(sv) else float("nan"))
+resueltos = f[f["fundado"].notna()]
+fundados = resueltos["fundado"].mean() if len(resueltos) else float("nan")
+s30 = sin_resultado_al_plazo(f["T"], f["EVENTO"])
 
 k1, k2, k3, k4 = st.columns(4)
 tarjeta(k1, "01", f"{len(f):,}", "reclamos en la selección", CIAN)
-tarjeta(k3, "03", f"{f['DIAS_HABILES_RESULTADO'].median():.0f}", "días hábiles hasta el resultado (mediana)",
+tarjeta(k3, "03", f"{f['dias'].median():.0f}", "días hábiles hasta el resultado (mediana)",
         AMBAR)
 anillo(k2, "02", fundados, "declarados fundados", MAGENTA)
 anillo(k4, "04", s30, f"sin resultado registrado al día hábil {PLAZO_LEGAL_DIAS_HABILES}", CORAL)
@@ -149,26 +148,26 @@ st.write("")
 t1, t2, t3, t4 = st.tabs(["Tendencia", "Causas", "Tiempos de respuesta", "Modelo y variabilidad"])
 
 with t1:
-    s = f.groupby(["MES_PRESEN", "DE_TIPO_INSTITUCION"], observed=True).size().reset_index(name="reclamos")
+    s = f.groupby(["mes", "tipo"], observed=True).size().reset_index(name="reclamos")
     fig = go.Figure()
-    for i, (nombre, g) in enumerate(s.groupby("DE_TIPO_INSTITUCION", observed=True)):
+    for i, (nombre, g) in enumerate(s.groupby("tipo", observed=True)):
         c = SERIES[i % len(SERIES)]
-        fig.add_scatter(x=g["MES_PRESEN"], y=g["reclamos"], name=str(nombre), mode="lines",
+        fig.add_scatter(x=g["mes"], y=g["reclamos"], name=str(nombre), mode="lines",
                         line=dict(color=c, width=2.5, shape="spline", smoothing=0.6),
                         fill="tozeroy", fillcolor=transparente(c, 0.15))
     st.plotly_chart(estilo(fig, "Reclamos presentados por mes", 420), width="stretch")
-    a = f.groupby("ANIO_PRESEN").size()
+    a = f.groupby("anio").size()
     fig = go.Figure(go.Bar(x=a.index.astype(str), y=a.values, marker=dict(
         color=a.values, colorscale=[[0, VIOLETA], [1, MAGENTA]], cornerradius=8)))
     st.plotly_chart(estilo(fig, "Reclamos por año (2021 y 2022 con cobertura incompleta)", 300),
                     width="stretch")
 
 with t2:
-    c = (f.groupby("DE_CLASIF_1", observed=True)
-         .agg(reclamos=("Y_FUNDADO", "size"), fundados=("Y_FUNDADO", "mean"))
+    c = (f.groupby("causa", observed=True)
+         .agg(reclamos=("fundado", "size"), fundados=("fundado", "mean"))
          .sort_values("reclamos", ascending=False).head(15).reset_index())[::-1]
     fig = go.Figure(go.Bar(
-        x=c["reclamos"], y=c["DE_CLASIF_1"].astype(str).str.slice(0, 70), orientation="h",
+        x=c["reclamos"], y=c["causa"].astype(str).str.slice(0, 70), orientation="h",
         marker=dict(color=c["fundados"], colorscale=[[0, VIOLETA], [0.5, MAGENTA], [1, AMBAR]],
                     cornerradius=6, colorbar=dict(title="% fundados", tickformat=".0%")),
         customdata=c["fundados"], hovertemplate="%{y}<br>%{x:,} reclamos<br>%{customdata:.0%} fundados"
@@ -177,8 +176,8 @@ with t2:
 
 with t3:
     izq, der = st.columns(2)
-    d = f[f["DIAS_HABILES_RESULTADO"].between(0, 90)]
-    h = d["DIAS_HABILES_RESULTADO"].round().value_counts().sort_index()
+    d = f[f["dias"].between(0, 90)]
+    h = d["dias"].round().value_counts().sort_index()
     fig = go.Figure(go.Bar(x=h.index, y=h.values, marker=dict(
         color=[CIAN if x <= PLAZO_LEGAL_DIAS_HABILES else CORAL for x in h.index], cornerradius=3)))
     fig.add_vline(PLAZO_LEGAL_DIAS_HABILES, line_dash="dash", line_color=TENUE,

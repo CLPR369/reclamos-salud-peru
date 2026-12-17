@@ -81,6 +81,16 @@ def main() -> None:
 
     # 3. Supervivencia: tiempo hasta el resultado
     d = survival.preparar(df, corte)
+    # Tabla liviana para el dashboard (Streamlit Community Cloud tiene poca memoria): sin identificadores.
+    panel = pd.DataFrame({
+        "tipo": df["DE_TIPO_INSTITUCION"], "servicio": df["DE_SERVICIO"], "causa": df["DE_CLASIF_1"],
+        "anio": df["ANIO_PRESEN"].astype("int16"), "mes": df["MES_PRESEN"],
+        "fundado": df["Y_FUNDADO"].astype("float32"),
+        "dias": df["DIAS_HABILES_RESULTADO"].astype("float32")})
+    panel = panel.join(d[["T", "EVENTO"]].astype({"T": "float32", "EVENTO": "float32"}))
+    for c in ("tipo", "servicio", "causa"):
+        panel[c] = panel[c].astype("category")
+    panel.reset_index(drop=True).to_parquet(TABLERO / "panel.parquet", index=False)
     coh = d[d["ANIO_PRESEN"].between(2022, 2026) & d["DE_TIPO_INSTITUCION"].isin(["IPRESS", "IAFAS"])]
     cronicas = survival.entidades_cronicas(coh)
     # Misma regla que el titular: sin las entidades con registro crónicamente sin actualizar.
