@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import pyarrow as pa
+import pyarrow.parquet as pq
 import streamlit as st
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -24,7 +26,11 @@ st.set_page_config(page_title="Reclamos en salud · Perú", page_icon="🩺", la
 
 @st.cache_data
 def cargar() -> pd.DataFrame:
-    df = agregar_variables(pd.read_parquet(RAIZ / "data/processed/reclamos.parquet"))
+    # Texto leído como categorías: usa una fracción de la memoria (necesario en Streamlit Community Cloud).
+    ruta = RAIZ / "data/processed/reclamos.parquet"
+    texto = [f.name for f in pq.read_schema(ruta)
+             if pa.types.is_string(f.type) or pa.types.is_large_string(f.type)]
+    df = agregar_variables(pq.read_table(ruta, read_dictionary=texto).to_pandas())
     return df[df["FE_PRESEN_RECLA"].between("2021-01-01", "2026-06-30")]
 
 
